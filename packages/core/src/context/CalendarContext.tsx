@@ -30,6 +30,7 @@ import {
   ViewPlugin,
 } from "../types/plugins";
 import { getLocale } from "../Utils/locate";
+import { useLocaleVersion } from "../hooks/useLocaleVersion";
 import { formatMessage, getMessages, getTextDirection } from "../i18n";
 import { normalizeEvents } from "../Utils/calendarHelpers";
 import { toPublicEvent } from "../Utils/resources";
@@ -52,7 +53,7 @@ export const defaultConfig: Config = {
   slotDuration: 15,
   slotLabelFormat: "HH:mm",
   slotMin: "00:00",
-  slotMax: "23:59",
+  slotMax: "24:00",
   lang: "en",
   today: "Today",
   monthView: "Month",
@@ -173,6 +174,8 @@ export interface CalendarContextValue {
   // configuration / meta
   config: Partial<Config>;
   localeConfig: Config;
+  /** Changes when the language's date names finish loading. */
+  localeVersion: number;
   /** Resolved text direction for the calendar root ("auto" already applied). */
   direction: "ltr" | "rtl";
   theme: string;
@@ -317,13 +320,17 @@ export const CalendarProvider: FC<CalendarProviderProps> = ({
   // localeConfig is derived: resolved config + date-fns locale, with the
   // active view reflected in `defaultView` (keeps parity with the previous
   // behavior where switching views also updated the config passed to views).
+  // Languages outside the bundle load on demand: a new version gives the
+  // views a new config, with the names in the language.
+  const localeVersion = useLocaleVersion(resolvedConfig.lang);
   const localeConfig = useMemo(() => {
     return {
       ...resolvedConfig,
       ...getLocale(resolvedConfig.lang),
       defaultView: state.currentView as CalendarView,
     } as Config;
-  }, [resolvedConfig, state.currentView]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolvedConfig, state.currentView, localeVersion]);
 
   // Text direction: explicit prop wins; "auto" derives from the language.
   const direction = useMemo<"ltr" | "rtl">(
@@ -1079,6 +1086,7 @@ export const CalendarProvider: FC<CalendarProviderProps> = ({
     dispatch,
     config,
     localeConfig,
+    localeVersion,
     direction,
     theme,
     resources,

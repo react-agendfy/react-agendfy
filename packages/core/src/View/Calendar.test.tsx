@@ -192,7 +192,7 @@ it('should switch to MonthView when the view change button is clicked', async ()
     const initialDate = new Date(weekView.getAttribute('data-current-date') as string);
     
   
-    fireEvent.click(screen.getByLabelText('Back week'));
+    fireEvent.click(screen.getByLabelText('Back: Week'));
     await waitFor(() => {
       const weekViewAfterBack = screen.getByTestId('week-view');
       const backDate = new Date(weekViewAfterBack.getAttribute('data-current-date') as string);
@@ -202,8 +202,8 @@ it('should switch to MonthView when the view change button is clicked', async ()
     });
 
   
-    fireEvent.click(screen.getByLabelText('Next week'));
-    fireEvent.click(screen.getByLabelText('Next week'));
+    fireEvent.click(screen.getByLabelText('Next: Week'));
+    fireEvent.click(screen.getByLabelText('Next: Week'));
     await waitFor(() => {
       const weekViewAfterForward = screen.getByTestId('week-view');
       const forwardDate = new Date(weekViewAfterForward.getAttribute('data-current-date') as string);

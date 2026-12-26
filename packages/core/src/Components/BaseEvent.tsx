@@ -5,7 +5,7 @@ import generateTooltipContent from "../Utils/generateTooltipContent";
 import ResourceDisplay from "./Resource/ResourceDisplay";
 import { BaseEventProps } from "../types/types";
 import { TZDate } from "@date-fns/tz";
-import { getContrastText } from "../Utils/colorContrast";
+import { eventColors } from "../Utils/colorContrast";
 import { useEventContent } from "../context/EventContentContext";
 import { cx, publicEventId, useEventClassNames } from "../context/ClassNamesContext";
 import { formatEventTime } from "../Utils/displayOptions";
@@ -90,8 +90,7 @@ const BaseEvent = ({
     top: computedTop,
     height: computedHeight,
     opacity: isDraggable && isDragging ? 0.35 : 1,
-    backgroundColor: event.color,
-    color: getContrastText(event.color),
+    ...eventColors(event.color),
   };
 
   // Auto-contrast foreground (was hardcoded white). Removed the trailing

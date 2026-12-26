@@ -83,7 +83,6 @@
 
 .react-agendfy-calendar-day-other-month {
   background-color: var(--agendfy-color-surface-2);
-  opacity: 0.6;
 }
 
 .react-agendfy-calendar-day-header {
@@ -105,7 +104,7 @@
 }
 
 .react-agendfy-day-number-other-month {
-  color: var(--agendfy-color-text-faint);
+  color: var(--agendfy-color-text-muted);
 }
 
 .react-agendfy-hidden-events {

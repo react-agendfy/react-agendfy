@@ -59,4 +59,16 @@ export function getContrastText(background?: string): string {
   return relativeLuminance(background) > 0.5 ? NEAR_BLACK : NEAR_WHITE;
 }
 
+/**
+ * Background and text of an event block. Without `event.color` both come
+ * from the themeable default, as in the month view.
+ */
+export const eventColors = (color?: string): { backgroundColor: string; color: string } =>
+  color
+    ? { backgroundColor: color, color: getContrastText(color) }
+    : {
+        backgroundColor: "var(--agendfy-color-event-default, #3490dc)",
+        color: "var(--agendfy-color-event-default-fg, #ffffff)",
+      };
+
 export default getContrastText;

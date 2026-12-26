@@ -5,6 +5,7 @@ import { getLocale } from "../Utils/locate";
 import { resolveWeekStartsOn } from "../Utils/calendarRange";
 import { CalendarHeaderProps } from "../types/types";
 import ViewMenu from "./ViewMenu";
+import { viewLabel } from "../Utils/viewLabel";
 
 const CalendarHeader: React.FC<CalendarHeaderProps> = ({ 
   currentView,
@@ -63,7 +64,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
           <button
             type="button"
             className="react-agendfy-prev-button react-agendfy-button react-agendfy-button-primary"
-            aria-label={`${localeConfig?.back || "Back"} ${currentView}`}
+            aria-label={`${localeConfig?.back || "Back"}: ${viewLabel(currentView, viewItems, availableViews)}`}
             onClick={() => onNavigate("prev")}
             disabled={isPrevDisabled}
           >
@@ -72,7 +73,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
           <button
             type="button"
             className="react-agendfy-next-button react-agendfy-button react-agendfy-button-primary"
-            aria-label={`${localeConfig?.next || "Next"} ${currentView}`}
+            aria-label={`${localeConfig?.next || "Next"}: ${viewLabel(currentView, viewItems, availableViews)}`}
             onClick={() => onNavigate("next")}
             disabled={isNextDisabled}
           >

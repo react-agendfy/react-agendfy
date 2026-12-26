@@ -99,14 +99,16 @@ const monthStart = useMemo(() => startOfMonth(new TZDate(currentDate, config?.ti
 
     const external = externalDragData(active);
     if (external) {
-      const day = new Date(over.id);
+      const day = new TZDate(String(over.id), tz);
       if (!onEventReceive || isNaN(day.getTime()) || dayRules.isDisabled(day)) return null;
       return { updated: eventFromExternalOnDay(external, day, tz), external };
     }
     const event = active.data.current?.event as EventProps | undefined;
     if (!event) return null;
 
-    const targetDate = new Date(over.id);
+    // In the calendar's time zone: a plain Date reads the day and the hours in
+    // the browser's, and saves another day when the two differ.
+    const targetDate = new TZDate(String(over.id), tz);
     if (dayRules.isDisabled(targetDate)) return null;
     const origStart = ensureDate(event.start, tz);
 
@@ -116,11 +118,12 @@ const monthStart = useMemo(() => startOfMonth(new TZDate(currentDate, config?.ti
     targetDate.setHours(hours, mins);
 
     const duration = ensureDate(event.end, tz).getTime() - origStart.getTime();
+    const newStart = new Date(targetDate.getTime());
     const newEnd = new Date(targetDate.getTime() + duration);
 
     return {
       dragged: event,
-      updated: { ...event, start: targetDate.toISOString(), end: newEnd.toISOString() },
+      updated: { ...event, start: newStart.toISOString(), end: newEnd.toISOString() },
     };
   };
 

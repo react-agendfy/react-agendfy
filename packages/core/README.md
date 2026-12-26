@@ -97,7 +97,7 @@ plugin types, and more — see `src/index.tsx`).
 | `slotDuration` | `15` | Minutes per time slot (week/day views). |
 | `slotLabelFormat` | `"HH:mm"` | date-fns format for slot labels. |
 | `slotMin` | `"00:00"` | First visible time of day. |
-| `slotMax` | `"23:59"` | Last visible time of day. |
+| `slotMax` | `"24:00"` | End of the visible time of day (`"23:59"` is the end of the day too). |
 | `slotHeight` | `40` | Height in px of one slot in the week/day grids (see [Customizing the look](#customizing-the-look)). |
 | `lang` | `"en"` | Language tag; selects the bundled message catalog. |
 | `businessHours` | enabled, Mon–Fri `09:00`–`17:00` | `{ enabled, intervals: [{ daysOfWeek, startTime, endTime }] }` — the time outside them is shaded in the week, day and resource views (a day without any, entirely). A resource's own `businessHours` wins in its columns. |
@@ -662,6 +662,7 @@ Templates use `{placeholder}` tokens.
 | `loading` | Loading events |
 | `export_error` | Failed to export |
 | `back` / `next` / `go_to_today` | Back / Next / Go to today |
+| `current_view` | Current view: {view}. Period: {date} (read out by screen readers) |
 | `unsupported_view` | Unsupported view |
 | `no_events` | There are no events for this period. |
 | `agenda_no_events` | There are no events for the next {days} days. |
@@ -675,6 +676,18 @@ Templates use `{placeholder}` tokens.
 | `email_alert_subject` | Alert: {title} |
 | `email_alert_body` | The event "{title}" will start at {time}. … |
 | `data_source_error` | Error fetching events from {source}: {message} |
+
+Dates use the date-fns locale of `config.lang`. The languages above are in the
+bundle. Any other one (`de`, `it`, `ja`…) is a small chunk the calendar loads
+when it is used: the first day of the week is right from the start, and the
+names of days and months are in English until it arrives. To have them in the
+first render, or in a server render, load them before:
+
+```ts
+import { loadLocale } from "@react-agendfy/core";
+
+await loadLocale("de");
+```
 
 Text direction resolves automatically from the language (`ar`, `he`, `fa`,
 `ur` → RTL) and can be forced with the `direction` prop.

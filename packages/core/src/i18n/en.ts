@@ -23,6 +23,7 @@ const en = {
   back: "Back",
   next: "Next",
   go_to_today: "Go to today",
+  current_view: "Current view: {view}. Period: {date}",
   unsupported_view: "Unsupported view",
   no_events: "There are no events for this period.",
   agenda_no_events: "There are no events for the next {days} days.",

@@ -15,23 +15,29 @@ import {
   startOfWeek,
 } from "date-fns";
 import { ensureDate } from "../../Utils/DateTrannforms";
-import { clipEventToDay, isBannerEvent } from "../../Utils/weekViewHelpers";
+import { clipEventToDay, countSlots, isBannerEvent } from "../../Utils/weekViewHelpers";
 import { formatMessage } from "../../i18n";
 import { EventProps, WeekProps } from "../../types/types";
 import { TZDate } from "@date-fns/tz";
 import { DayColumn } from "./Components/DayColumn";
 import { calculateRedLineOffset } from "../../Utils/calculateRedLineOffset";
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import DragPreview from "../../Components/DragPreview";
+import DragPreview, { DragPreviewFrame } from "../../Components/DragPreview";
+import { AllDayEvent, AllDayEventPreview } from "./Components/AllDayEvent";
+import { sameStart } from "../../Utils/changeHistory";
+import { getLocale } from "../../Utils/locate";
 import { formatSlotLabel, showsSlotLabel, weekNumberOf } from "../../Utils/displayOptions";
 import { createGridDragSnap } from "../../Utils/gridDragSnap";
 import { getDayRules, getVisibleDayOffsets } from "../../Utils/calendarRange";
 import { getSlotHeight, slotHeightStyle } from "../../Utils/slotHeight";
-import { cx, publicEventId, useEventClassNamesResolver } from "../../context/ClassNamesContext";
 import { ViewDndScope, type DragSnapshot, type DropResolution, type ViewDragOptions } from "../../context/InteractionContext";
 import { eventFromExternal, externalDragData } from "../../Utils/externalDrag";
 import { useDropVerdict } from "../../hooks/useDropVerdict";
 
+
+/** Set on the drags that start in the all-day row (see AllDayEvent). */
+const allDayDragData = (active: DragSnapshot["active"]) =>
+  active.data?.current?.allDay as { event: EventProps; dayIndex: number } | undefined;
 
 const NO_EVENTS: EventProps[] = [];
 
@@ -61,13 +67,13 @@ const WeekView = ({
   const [selectionEnd, setSelectionEnd] = useState<Date | null>(null);
 
   const startHour = parseInt(slotMin, 10);
-  const endHour = parseInt(slotMax, 10);
   const slotDuration = config?.slotDuration || 30;
 
   const numberOfSlots = useMemo(
-    () => ((endHour - startHour) * 60) / slotDuration,
-    [startHour, endHour, slotDuration]
+    () => countSlots(startHour * 60, slotMax, slotDuration),
+    [startHour, slotMax, slotDuration]
   );
+  const endHour = startHour + (numberOfSlots * slotDuration) / 60;
   // Invalid-slot detection: the early return happens AFTER all hooks (below)
   // so hook order stays stable across renders (rules-of-hooks). The hooks
   // tolerate NaN/negative lengths (Array.from({length: NaN}) === []).
@@ -107,8 +113,6 @@ const WeekView = ({
     () => calculateRedLineOffset(currentDate, startHour, slotDuration, config?.timeZone, getSlotHeight(config)),
     [currentDate, startHour, slotDuration, config?.timeZone, config?.slotHeight]
   );
-
-  const eventClassNamesFor = useEventClassNamesResolver();
 
   const allDayEventsByDay = useMemo(() => {
     const mapping: { [key: number]: EventProps[] } = {};
@@ -162,13 +166,18 @@ const WeekView = ({
       setActiveDrag(onEventReceive ? eventFromExternal(external, new Date()) : null);
       return;
     }
-    const dragged = events.find((e: EventProps) => e.id === active?.id);
+    const allDay = allDayDragData(active);
+    const dragged = allDay?.event ?? events.find((e: EventProps) => e.id === active?.id);
     const slot = containerRef.current?.querySelector(".react-agendfy-weektimeslot");
     const column = containerRef.current?.querySelector(".react-agendfy-weekview-day-column");
     // Keep the preview inside the grid: between slotMin and slotMax, and
     // between the first and last rendered column.
     let bounds;
-    if (dragged) {
+    if (allDay) {
+      // Between days only, from the day it was picked up on.
+      const from = daysOfWeek.indexOf(allDay.dayIndex);
+      bounds = { minSlots: 0, maxSlots: 0, minColumns: -from, maxColumns: daysOfWeek.length - 1 - from };
+    } else if (dragged) {
       const start = new TZDate(ensureDate(dragged.start, config?.timeZone), config?.timeZone);
       const fromGridStart = start.getHours() * 60 + start.getMinutes() - startHour * 60;
       const length = differenceInMinutes(ensureDate(dragged.end, config?.timeZone), start);
@@ -191,6 +200,18 @@ const WeekView = ({
   const resolveDrop = useCallback((event: DragSnapshot): DropResolution | null => {
     const { active, over } = event;
     const snapped = gridSnap.result();
+
+    // All-day row: whole days, whatever is under the pointer.
+    const allDay = active && allDayDragData(active);
+    if (allDay) {
+      const to = daysOfWeek[daysOfWeek.indexOf(allDay.dayIndex) + (snapped?.columns ?? 0)] ?? allDay.dayIndex;
+      if (dayRules.isDisabled(addDays(currentWeekStart, to))) return null;
+      const shift = (date: string | Date) =>
+        new Date(addDays(ensureDate(date, config?.timeZone), to - allDay.dayIndex).getTime()).toISOString();
+      const { event: moved } = allDay;
+      return { dragged: moved, updated: { ...moved, start: shift(moved.start), end: shift(moved.end) } };
+    }
+
     if (!active?.id || !over?.id) return null;
 
     const external = externalDragData(active);
@@ -237,7 +258,7 @@ const WeekView = ({
         end: new Date(addMinutes(newStartTime, duration).getTime()).toISOString(),
       },
     };
-  }, [events, config?.timeZone, slotDuration, gridSnap, daysOfWeek, dayRules, onEventReceive]);
+  }, [events, config?.timeZone, slotDuration, gridSnap, daysOfWeek, dayRules, currentWeekStart, onEventReceive]);
 
   // Live validation: the preview turns invalid where the drop would be refused.
   const handleDragMove = useCallback((event: DragMoveEvent | DragOverEvent | DragSnapshot) => {
@@ -265,6 +286,9 @@ const WeekView = ({
       if (result.dragged) onEventClick?.(result.dragged);
       return;
     }
+
+    // Dropped back where it was: nothing to save.
+    if (result.dragged && sameStart(result.dragged, result.updated)) return;
 
     if (typeof onEventUpdate === "function") {
       onEventUpdate(result.updated);
@@ -374,6 +398,8 @@ const WeekView = ({
     );
   }
 
+  const locale = getLocale(config?.lang);
+
   return (
     <ViewDndScope
       handlers={{
@@ -392,30 +418,34 @@ const WeekView = ({
         className="react-agendfy-weekview-container"
         style={slotHeightStyle(config)}
         role="grid"
-        aria-label={`${format(addDays(currentWeekStart, daysOfWeek[0] ?? 0), "d MMM yyyy")} - ${format(addDays(currentWeekStart, daysOfWeek[daysOfWeek.length - 1] ?? 6), "d MMM yyyy")}`}
+        aria-label={`${format(addDays(currentWeekStart, daysOfWeek[0] ?? 0), "d MMM yyyy", { locale })} - ${format(addDays(currentWeekStart, daysOfWeek[daysOfWeek.length - 1] ?? 6), "d MMM yyyy", { locale })}`}
       >
         {config?.allDaySlot !== false && (
-        <div className="react-agendfy-weekview-all-day">
-          <div className="react-agendfy-weekview-all-day-label">
+        <div className="react-agendfy-weekview-all-day" role="row">
+          <div className="react-agendfy-weekview-all-day-label" role="rowheader">
             <div className="react-agendfy-weekview-all-day-text">{config?.all_day}</div>
           </div>
           {daysOfWeek.map((dayIndex) => {
             const dayDate = addDays(currentWeekStart, dayIndex);
             const dayAllDayEvents = allDayEventsByDay[dayIndex] || [];
             return (
-              <div key={dayIndex} className="react-agendfy-weekview-all-day-column">
+              <div
+                key={dayIndex}
+                className="react-agendfy-weekview-all-day-column"
+                role="gridcell"
+                aria-label={format(dayDate, "EEEE, d MMMM yyyy", { locale })}
+              >
                 {dayAllDayEvents.map((event) => (
-                  <div
+                  <AllDayEvent
                     key={event.id}
-                    style={{ backgroundColor: event.color }}
-                    className={cx(
-                      "react-agendfy-weekview-all-day-event",
-                      eventClassNamesFor(event, config?.defaultView ?? "week")
-                    )}
-                    data-event-id={publicEventId(event)}
-                  >
-                    {event.title || config?.untitled_event || "Event"}
-                  </div>
+                    event={event}
+                    dayIndex={dayIndex}
+                    // One tab stop per event: its first day of the week.
+                    isFirst={!allDayEventsByDay[daysOfWeek[daysOfWeek.indexOf(dayIndex) - 1]]?.includes(event)}
+                    isDraggable={isDraggable}
+                    onEventClick={onEventClick}
+                    config={config}
+                  />
                 ))}
               </div>
             );
@@ -448,9 +478,6 @@ const WeekView = ({
               <div
                 key={dayIndex}
                 className={`react-agendfy-weekview-day-column ${dayIndex !== daysOfWeek[daysOfWeek.length - 1] ? "react-agendfy-border-right" : ""}`}
-                role="gridcell"
-                aria-label={format(dayDate, "EEEE, d MMMM yyyy")}
-                aria-current={isSameDay(dayDate, new TZDate(new Date(), config?.timeZone)) ? "date" : undefined}
               >
                 <DayColumn
                   dayDate={dayDate}
@@ -476,7 +503,14 @@ const WeekView = ({
         </div>
       </div>
       <DragOverlay modifiers={[gridSnap.modifier]} dropAnimation={null} zIndex={1000}>
-        {activeDrag && <DragPreview event={activeDrag} config={config} invalid={dropVerdict} />}
+        {activeDrag &&
+          (isBannerEvent(activeDrag, config?.timeZone) ? (
+            <DragPreviewFrame invalid={dropVerdict}>
+              <AllDayEventPreview event={activeDrag} config={config} />
+            </DragPreviewFrame>
+          ) : (
+            <DragPreview event={activeDrag} config={config} invalid={dropVerdict} />
+          ))}
       </DragOverlay>
     </ViewDndScope>
   );

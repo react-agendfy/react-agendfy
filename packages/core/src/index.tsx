@@ -1,5 +1,6 @@
 import './index.css';
 import React from "react";
+import { loadLocale } from "./Utils/locate";
 import {
   CalendarApi,
   CalendarProps,
@@ -107,6 +108,7 @@ export {
   clockToMinutes,
   getContrastText,
   getHiddenDays,
+  loadLocale,
 };
 export type {
   CalendarApi,

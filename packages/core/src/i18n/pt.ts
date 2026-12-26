@@ -19,6 +19,7 @@ const pt: CalendarMessages = {
   back: "Anterior",
   next: "Seguinte",
   go_to_today: "Ir para hoje",
+  current_view: "Vista atual: {view}. Período: {date}",
   unsupported_view: "Vista não suportada",
   no_events: "Não há eventos para este período.",
   agenda_no_events: "Não há eventos para os próximos {days} dias.",

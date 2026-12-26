@@ -16,7 +16,9 @@ import { TZDate } from "@date-fns/tz";
 import { TimeSlot } from "./Components/TimeSlot";
 import { nowLineOffset } from "../../Utils/calculateRedLineOffset";
 import { useMinuteTick } from "../../hooks/useMinuteTick";
-import { getEventsForSlot } from "../../Utils/weekViewHelpers";
+import { countSlots, getEventsForSlot } from "../../Utils/weekViewHelpers";
+import { clockToMinutes } from "../../Utils/timeScale";
+import { sameStart } from "../../Utils/changeHistory";
 import { computeDayLayout } from "../../Utils/positionedEventsHelper";
 import DragPreview from "../../Components/DragPreview";
 import { createGridDragSnap } from "../../Utils/gridDragSnap";
@@ -43,15 +45,10 @@ const DayView: React.FC<DayViewProps> = ({
   currentDate,
   config,
 }: DayViewProps) => {
-  const parseTime = (timeStr: string | undefined) => {
-    if (!timeStr) return 0;
-    const [hours, minutes] = timeStr.split(':').map(Number);
-    return hours + (minutes / 60);
-  };
-  const parsedSlotMin = parseTime(config?.slotMin);
-  const parsedSlotMax = parseTime(config?.slotMax);
-  const numberOfSlots =
-    Math.floor(((parsedSlotMax - parsedSlotMin) * 60) / (config?.slotDuration || 30));
+  const slotMinMinutes = clockToMinutes(config?.slotMin, 0);
+  const numberOfSlots = countSlots(slotMinMinutes, config?.slotMax, config?.slotDuration || 30);
+  const parsedSlotMin = slotMinMinutes / 60;
+  const parsedSlotMax = (slotMinMinutes + numberOfSlots * (config?.slotDuration || 30)) / 60;
 
   // Same drag preview as the week view: a DragOverlay snapped to slots.
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -176,10 +173,13 @@ const DayView: React.FC<DayViewProps> = ({
 
       // Single column: only a vertical move is a drag (see the RFC note on
       // DayView's delta.y click detection).
-      if (Math.abs(event.delta.y) < 1 && onEventClick) {
-        onEventClick(result.updated);
+      if (Math.abs(event.delta.y) < 1) {
+        onEventClick?.(result.updated);
         return;
       }
+
+      // Dropped back where it was: nothing to save.
+      if (result.dragged && sameStart(result.dragged, result.updated)) return;
 
       if (onEventUpdate) {
         onEventUpdate(result.updated);

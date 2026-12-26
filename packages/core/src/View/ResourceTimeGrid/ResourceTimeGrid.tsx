@@ -13,7 +13,7 @@ import { clipEventToDay, isBannerEvent } from "../../Utils/weekViewHelpers";
 import { computeDayLayout, layoutPositionStyle } from "../../Utils/positionedEventsHelper";
 import { eventResourceIds } from "../../Utils/resources";
 import { complementRanges } from "../../Utils/businessHours";
-import { getContrastText } from "../../Utils/colorContrast";
+import { eventColors } from "../../Utils/colorContrast";
 import { cx, publicEventId } from "../../context/ClassNamesContext";
 
 /*
@@ -511,8 +511,7 @@ function TimedEvent({
         height: resize?.height ?? height,
         left: position.left,
         width: position.width,
-        backgroundColor: event.color,
-        color: getContrastText(event.color),
+        ...eventColors(event.color),
       }}
     >
       {content}
@@ -584,7 +583,7 @@ function AllDayChip({ event, column, draggable }: { event: EventProps; column: C
       {...listeners}
       className={cx("react-agendfy-rtg-chip", cal.eventClassName(event))}
       data-event-id={publicEventId(event)}
-      style={{ backgroundColor: event.color, color: getContrastText(event.color) }}
+      style={eventColors(event.color)}
       onClick={() => cal.onEventClick(event)}
     >
       {cal.renderEventContent(event) ?? event.title}

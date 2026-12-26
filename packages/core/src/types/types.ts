@@ -35,6 +35,8 @@ export interface LocaleStrings {
   next?: string;
   go_to_today?: string;
   /** Shown when the requested view has no registered component. */
+  /** Read out when the view or the period changes: {view}, {date}. */
+  current_view?: string;
   unsupported_view?: string;
   /** Empty state for the list view. */
   no_events?: string;
@@ -255,6 +257,8 @@ export interface Config {
   /** Accessible label for the "today" navigation button. */
   go_to_today?: string;
   /** Shown when the requested view has no registered component. */
+  /** Read out when the view or the period changes: {view}, {date}. */
+  current_view?: string;
   unsupported_view?: string;
   /** Empty state for the list view. */
   no_events?: string;

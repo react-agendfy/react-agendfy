@@ -2,6 +2,7 @@ import { format, startOfDay, endOfDay, addMinutes, differenceInMinutes, setHours
 import { TZDate } from "@date-fns/tz";
 import { EventProps } from "../types/types";
 import { ensureDate } from "./DateTrannforms";
+import { clockToMinutes } from "./timeScale";
 
 
 export const calculateNumberOfSlots = (slotMin: string, slotMax: string, slotDuration: number): number => {
@@ -10,6 +11,13 @@ export const calculateNumberOfSlots = (slotMin: string, slotMax: string, slotDur
   return ((endHour - startHour) * 60) / slotDuration;
 };
 
+
+/**
+ * Slots between `startMinutes` and `slotMax`. "23:59" is the end of the day
+ * (as in the resource views), and a slot that slotMax cuts is shown whole.
+ */
+export const countSlots = (startMinutes: number, slotMax: string | undefined, slotDuration: number): number =>
+  Math.ceil((clockToMinutes(slotMax, 0) - startMinutes) / slotDuration);
 
 export const getCurrentWeekStart = (
   currentDate: Date,

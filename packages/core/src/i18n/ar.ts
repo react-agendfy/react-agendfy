@@ -22,6 +22,7 @@ const ar: CalendarMessages = {
   back: "السابق",
   next: "التالي",
   go_to_today: "الانتقال إلى اليوم",
+  current_view: "العرض الحالي: {view}. الفترة: {date}",
   unsupported_view: "عرض غير مدعوم",
   no_events: "لا توجد أحداث في هذه الفترة.",
   agenda_no_events: "لا توجد أحداث خلال الأيام الـ {days} القادمة.",

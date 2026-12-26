@@ -1,5 +1,7 @@
 import { forwardRef, lazy, Suspense, useCallback, useEffect, useRef } from "react";
 import CalendarHeader from "../Components/CalendarHeader";
+import { formatMessage } from "../i18n";
+import { viewLabel } from "../Utils/viewLabel";
 import { CalendarProps } from "../types/types";
 import { ThemePlugin } from "../types/plugins";
 import { CalendarProvider } from "../context/CalendarContext";
@@ -24,6 +26,7 @@ const CalendarView = forwardRef<HTMLDivElement, { className?: string }>(({ class
   const {
     state,
     localeConfig,
+    localeVersion,
     direction,
     theme,
     resources,
@@ -256,9 +259,14 @@ const CalendarView = forwardRef<HTMLDivElement, { className?: string }>(({ class
       onKeyDown={handleKeyDown}
     >
       <div className="visually-hidden" aria-live="polite" aria-atomic="true">
-        {`Current view: ${currentView}. Period: ${currentDate.toLocaleDateString(
-          localeConfig.lang
-        )}`}
+        {formatMessage(
+          localeConfig.current_view,
+          {
+            view: viewLabel(currentView, viewItems, availableViews),
+            date: currentDate.toLocaleDateString(localeConfig.lang?.replace("_", "-")),
+          },
+          "Current view: {view}. Period: {date}"
+        )}
         {isDataSourceLoading ? ` ${localeConfig.loading || "Loading events"}` : ""}
         {dataSourceError ? ` ${dataSourceError}` : ""}
       </div>
@@ -286,7 +294,10 @@ const CalendarView = forwardRef<HTMLDivElement, { className?: string }>(({ class
           <InteractionProvider>
           {/* Views are lazy chunks: the boundary keeps SSR (renderToString)
               and the first client render from throwing while they load. */}
+          {/* Remounted once when a language's names load, for custom views
+              that keep formatted text by language. */}
           <Suspense
+            key={localeVersion}
             fallback={
               <div className="react-agendfy-view-loading" role="status">
                 {localeConfig.loading || "Loading"}

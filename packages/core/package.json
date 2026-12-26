@@ -52,7 +52,6 @@
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "date-fns": "^4.1.0",
-    "jspdf": "^3.0.3",
     "re-resizable": "^6.11.2",
     "rrule": "^2.8.1"
   },

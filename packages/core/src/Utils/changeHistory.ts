@@ -122,3 +122,7 @@ export class ChangeHistory {
     if (this.undoStack.length > limit) this.undoStack.splice(0, this.undoStack.length - limit);
   }
 }
+
+/** Whether both start at the same instant (a drag that ended where it began). */
+export const sameStart = (a: Pick<EventProps, "start">, b: Pick<EventProps, "start">): boolean =>
+  new Date(a.start).getTime() === new Date(b.start).getTime();

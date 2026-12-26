@@ -34,10 +34,14 @@
 
 .react-agendfy-weekview-all-day-event {
   font-size: var(--font-size-xs);
-  color: var(--agendfy-color-event-fg);
   padding: 0.125rem;
   margin-bottom: var(--agendfy-space-1);
   border-radius: var(--agendfy-event-radius);
+}
+
+.react-agendfy-weekview-all-day-event:focus-visible {
+  outline: 2px solid var(--agendfy-color-accent);
+  outline-offset: 1px;
 }
 
 .react-agendfy-weekview-timeslot-grid {
