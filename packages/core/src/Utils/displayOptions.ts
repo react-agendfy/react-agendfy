@@ -2,6 +2,7 @@ import { TZDate } from "@date-fns/tz";
 import { format, getISOWeek, getWeek } from "date-fns";
 import type { Config, EventProps } from "../types/types";
 import { getLocale } from "./locate";
+import { ensureDate } from "./DateTrannforms";
 import { resolveWeekStartsOn } from "./calendarRange";
 
 /*
@@ -13,6 +14,8 @@ type DisplayConfig = Partial<
   Pick<
     Config,
     | "eventTimeFormat"
+    | "displayEventEnd"
+    | "all_day"
     | "slotLabelFormat"
     | "slotLabelInterval"
     | "slotDuration"
@@ -29,7 +32,7 @@ export const DEFAULT_DAY_MAX_EVENTS = 3;
 
 /** Formats an instant with a date-fns pattern in the calendar time zone and language. */
 export const formatIn = (date: Date | string, pattern: string, config?: DisplayConfig) => {
-  const value = typeof date === "string" ? new Date(date) : date;
+  const value = ensureDate(date, config?.timeZone);
   const zoned = config?.timeZone ? new TZDate(value, config.timeZone) : value;
   try {
     return format(zoned, pattern, { locale: getLocale(config?.lang) });
@@ -96,6 +99,23 @@ export const weekNumberOf = (date: Date, config?: DisplayConfig): number => {
   });
 };
 
+/**
+ * The time of an event as every view, tooltip and accessible name writes it:
+ * "10:00 - 11:00", or "10:00" with `displayEventEnd: false`. Only the text:
+ * the end still gives the event its length.
+ */
+export const formatEventTimeText = (event: EventProps, config?: DisplayConfig): string => {
+  const start = formatEventTime(event.start, config);
+  return config?.displayEventEnd === false || !event.end ? start : `${start} - ${formatEventTime(event.end, config)}`;
+};
+
+/** The same, or the words for a whole day. `allDay`: what the view decided, when it goes by more than the event's own field. */
+export const eventTimeLabel = (
+  event: EventProps,
+  config?: DisplayConfig,
+  allDay = !!(event.allDay || event.isAllDay)
+): string => (allDay ? config?.all_day || "All day" : formatEventTimeText(event, config));
+
 /** Accessible name of an event: "Title, 10:00 - 11:00". */
-export const eventAriaLabel = (event: EventProps, config?: DisplayConfig) =>
-  `${event.title}, ${formatEventTime(event.start, config)} - ${formatEventTime(event.end, config)}`;
+export const eventAriaLabel = (event: EventProps, config?: DisplayConfig, allDay?: boolean) =>
+  `${event.title}, ${eventTimeLabel(event, config, allDay)}`;

@@ -1,10 +1,10 @@
 import React from "react";
-import { TZDate } from "@date-fns/tz";
-import { differenceInMinutes, parseISO } from "date-fns";
+import { differenceInMinutes } from "date-fns";
 import type { Config, EventProps } from "../types/types";
 import { useEventContent } from "../context/EventContentContext";
 import { cx, publicEventId, useEventClassNames } from "../context/ClassNamesContext";
-import { formatEventTime } from "../Utils/displayOptions";
+import { ensureDate } from "../Utils/DateTrannforms";
+import { eventAriaLabel, eventTimeLabel } from "../Utils/displayOptions";
 import generateTooltipContent from "../Utils/generateTooltipContent";
 import ResourceDisplay from "./Resource/ResourceDisplay";
 
@@ -15,13 +15,11 @@ import ResourceDisplay from "./Resource/ResourceDisplay";
  * on any colour (and an event without a colour no longer vanishes).
  */
 
-const parse = (value: Date | string) => (value instanceof Date ? value : parseISO(String(value)));
-
 /** All-day, or a timed span of 24h+ (a "banner" event). */
 const isAllDay = (event: EventProps, timeZone?: string) => {
   if (event.allDay) return true;
-  const start = new TZDate(parse(event.start), timeZone);
-  const end = new TZDate(parse(event.end), timeZone);
+  const start = ensureDate(event.start, timeZone);
+  const end = ensureDate(event.end, timeZone);
   return differenceInMinutes(end, start) >= 24 * 60 && start.getHours() === 0 && start.getMinutes() === 0;
 };
 
@@ -37,9 +35,6 @@ export interface EventRowProps {
 
 const EventRow = ({ event, config, view, onEventClick, className = "", testId }: EventRowProps) => {
   const allDay = isAllDay(event, config?.timeZone);
-  const startLabel = formatEventTime(parse(event.start), config);
-  const endLabel = formatEventTime(parse(event.end), config);
-  const timeText = allDay ? config?.all_day || "All day" : `${startLabel} - ${endLabel}`;
   const customContent = useEventContent(event, view, { config });
   const extraClassNames = useEventClassNames(event, view);
   const activate = () => onEventClick?.(event);
@@ -61,9 +56,9 @@ const EventRow = ({ event, config, view, onEventClick, className = "", testId }:
       }}
       role="button"
       tabIndex={0}
-      aria-label={`${event.title}, ${allDay ? timeText : `${startLabel} - ${endLabel}`}`}
+      aria-label={eventAriaLabel(event, config, allDay)}
     >
-      <span className="react-agendfy-event-row-time">{timeText}</span>
+      <span className="react-agendfy-event-row-time">{eventTimeLabel(event, config, allDay)}</span>
       <span className="react-agendfy-event-row-dot" aria-hidden="true" />
       <span className="react-agendfy-event-row-body">
         {customContent ?? (

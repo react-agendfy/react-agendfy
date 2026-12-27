@@ -11,6 +11,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import type { Config, ValidRange, Weekday } from "../types/types";
+import { isDateOnly, startOfDateOnly } from "./DateTrannforms";
 import { getLocale } from "./locate";
 import { getNewDate, viewSpan } from "./calendarNavigation";
 
@@ -53,10 +54,7 @@ export const getVisibleDayOffsets = (weekStartsOn: Weekday, hidden: Set<number>)
 
 /** "YYYY-MM-DD" → that day in the calendar time zone; anything else → its day. */
 const toDayStart = (value: string | Date, timeZone?: string): Date => {
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [y, m, d] = value.split("-").map(Number);
-    return timeZone ? new TZDate(y, m - 1, d, timeZone) : new Date(y, m - 1, d);
-  }
+  if (isDateOnly(value)) return startOfDateOnly(value, timeZone);
   const date = value instanceof Date ? value : new Date(value);
   return startOfDay(timeZone ? new TZDate(date, timeZone) : date);
 };

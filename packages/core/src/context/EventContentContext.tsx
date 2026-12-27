@@ -1,8 +1,10 @@
 import React, { createContext, ReactNode, useContext, useMemo } from "react";
 import type { Config, EventContentArg, EventContentRenderer, EventProps } from "../types/types";
 import type { CalendarPlugin } from "../types/plugins";
-import { ensureDate } from "../Utils/DateTrannforms";
-import { formatEventTime } from "../Utils/displayOptions";
+import { formatEventTimeText } from "../Utils/displayOptions";
+import { withWrittenDates } from "../Utils/resources";
+
+export { formatEventTimeText };
 
 /*
  * Custom event bodies for every view. Sources, in priority order:
@@ -38,12 +40,6 @@ export const EventContentProvider = ({
   return <EventContentContext.Provider value={renderer}>{children}</EventContentContext.Provider>;
 };
 
-/** "start - end" (or "start" with `displayEventEnd: false`) in the calendar time zone, with `eventTimeFormat`. */
-export const formatEventTimeText = (event: EventProps, config?: Partial<Config>): string => {
-  const start = formatEventTime(ensureDate(event.start), config);
-  return config?.displayEventEnd === false ? start : `${start} - ${formatEventTime(ensureDate(event.end), config)}`;
-};
-
 /** The active custom-content renderer (`eventContent` prop or plugin), or null. */
 export const useEventContentRenderer = () => useContext(EventContentContext);
 
@@ -59,7 +55,7 @@ export const useEventContent = (
   const renderer = useContext(EventContentContext);
   if (!renderer) return null;
   const content = renderer({
-    event,
+    event: withWrittenDates(event),
     view,
     timeText: formatEventTimeText(event, options.config),
     isStart: options.isStart ?? true,

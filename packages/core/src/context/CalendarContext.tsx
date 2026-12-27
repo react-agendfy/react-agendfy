@@ -453,8 +453,8 @@ export const CalendarProvider: FC<CalendarProviderProps> = ({
   const normalizedEvents = useMemo(
     // resourceIds/resourceId resolved against the `resources` prop (icons,
     // tooltips, resource filter).
-    () => normalizeEvents(mergedEvents, resources),
-    [mergedEvents, resources]
+    () => normalizeEvents(mergedEvents, resources, timeZone),
+    [mergedEvents, resources, timeZone]
   );
 
   const filteredEvents = useMemo(
@@ -519,7 +519,7 @@ export const CalendarProvider: FC<CalendarProviderProps> = ({
       const from = start.getTime();
       const to = end.getTime();
       return expandRecurrences(normalizedEventsRef.current, start, end, timeZone).filter((e) => {
-        const span = eventSpan(e);
+        const span = eventSpan(e, timeZone);
         return span.start < to && from < span.end;
       });
     },

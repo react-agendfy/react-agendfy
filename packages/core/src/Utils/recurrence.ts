@@ -1,6 +1,7 @@
 import { TZDate } from "@date-fns/tz";
 import { parseISO } from "date-fns";
 import { Frequency, RRule, RRuleSet, Weekday } from "rrule";
+import { isDateOnly, startOfDateOnly } from "./DateTrannforms";
 import type { Options as RRuleOptions } from "rrule";
 import type { EventProps, RecurrenceInput, RecurrenceObject } from "../types/types";
 
@@ -224,8 +225,10 @@ const isExcluded = (occurrence: Date, excluded: ParsedMoment[]) => {
   );
 };
 
-const toInstant = (value: string | Date): Date =>
-  value instanceof Date ? value : parseISO(String(value));
+const toInstant = (value: string | Date, timeZone?: string): Date => {
+  if (value instanceof Date) return value;
+  return isDateOnly(value) ? new Date(startOfDateOnly(value, timeZone).getTime()) : parseISO(String(value));
+};
 
 /** The rule carried by an event — `recurrence` or its FullCalendar alias `rrule`. */
 export const getRecurrence = (event: EventProps): RecurrenceInput | undefined => {
@@ -264,8 +267,8 @@ export const expandRecurrences = <T extends EventProps>(
       continue;
     }
 
-    const start = toInstant(event.start);
-    const end = toInstant(event.end);
+    const start = toInstant(event.start, timeZone);
+    const end = toInstant(event.end, timeZone);
     if (isNaN(start.getTime())) continue;
     const duration = isNaN(end.getTime()) ? 0 : Math.max(0, end.getTime() - start.getTime());
 

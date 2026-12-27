@@ -6,6 +6,7 @@ import EventRow from "../../Components/EventRow";
 import DayHeading from "../../Components/DayHeading";
 import { EventProps, ListViewProps } from "../../types/types";
 import { formatMessage } from "../../i18n";
+import { ensureDate } from "../../Utils/DateTrannforms";
 import { getDayRules, resolveWeekStartsOn } from "../../Utils/calendarRange";
 
 /*
@@ -23,7 +24,7 @@ import { getDayRules, resolveWeekStartsOn } from "../../Utils/calendarRange";
 
 export const AGENDA_DAYS = 7;
 
-const toMs = (value: Date | string) => new Date(value).getTime();
+const toMs = (value: Date | string, timeZone: string) => ensureDate(value, timeZone).getTime();
 
 /** Midnight → noon of a "yyyy-MM-dd" day in the calendar zone (no offset can move it). */
 const dayFromKey = (key: string, timeZone: string) => {
@@ -60,8 +61,8 @@ const ListView: React.FC<ListViewProps & { variant?: "list" | "agenda" }> = ({
     const to = rangeEnd.getTime();
     for (const event of events) {
       // The event touches the range at all.
-      if (toMs(event.end) < from || toMs(event.start) > to) continue;
-      const start = new TZDate(toMs(event.start), timeZone);
+      if (toMs(event.end, timeZone) < from || toMs(event.start, timeZone) > to) continue;
+      const start = new TZDate(toMs(event.start, timeZone), timeZone);
       const day = start.getTime() < from ? rangeStart : startOfDay(start);
       if (rules.isHidden(day) || rules.isDisabled(day)) continue;
       const key = format(day, "yyyy-MM-dd");
@@ -71,7 +72,7 @@ const ListView: React.FC<ListViewProps & { variant?: "list" | "agenda" }> = ({
     }
     // Chronological within each day, all-day events first.
     for (const list of grouped.values()) {
-      list.sort((a, b) => Number(Boolean(b.allDay)) - Number(Boolean(a.allDay)) || toMs(a.start) - toMs(b.start));
+      list.sort((a, b) => Number(Boolean(b.allDay)) - Number(Boolean(a.allDay)) || toMs(a.start, timeZone) - toMs(b.start, timeZone));
     }
     return [...grouped.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
   }, [events, rangeStart, rangeEnd, timeZone, config]);

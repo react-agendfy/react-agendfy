@@ -17,6 +17,20 @@ export const expandRecurringEvents = <T extends EventProps>(
 
 // Função auxiliar para garantir que uma string de data seja um objeto Date válido
 
+/** Whether `value` is a day without a time ("2026-12-16"). */
+export const isDateOnly = (value: unknown): value is string =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/**
+ * The start of a day without a time in the calendar's time zone. Read as an
+ * instant it would be a midnight in the browser's zone (or UTC's), which may
+ * be another day in the calendar.
+ */
+export const startOfDateOnly = (value: string, timeZone?: string): Date => {
+  const [y, m, d] = value.split("-").map(Number);
+  return timeZone ? new TZDate(y, m - 1, d, timeZone) : new Date(y, m - 1, d);
+};
+
 export const ensureDate = (
   dateInput: string | Date,
   timeZone?: string
@@ -25,9 +39,13 @@ export const ensureDate = (
     return timeZone ? new TZDate(dateInput, timeZone) : dateInput;
   }
 
+  if (isDateOnly(dateInput)) return startOfDateOnly(dateInput, timeZone);
+
   try {
     // parseISO é mais robusto e lida com vários formatos ISO 8601
-    const parsedDate = parseISO(dateInput);
+    const iso = parseISO(dateInput);
+    // Not ISO 8601, but the platform may still read it.
+    const parsedDate = isNaN(iso.getTime()) ? new Date(dateInput) : iso;
     return timeZone ? new TZDate(parsedDate, timeZone) : parsedDate;
   } catch (e) {
     console.error("Error converting date:", dateInput, e);

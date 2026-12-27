@@ -13,7 +13,6 @@ import type {
 import type { ChangeContext, MiddlewarePlugin } from "../types/plugins";
 import { ensureDate } from "./DateTrannforms";
 import { getBusinessHoursIntervalsForDate } from "./businessHours";
-import { resolveValidRange } from "./calendarRange";
 import { eventResourceIds } from "./resources";
 
 /*
@@ -22,19 +21,12 @@ import { eventResourceIds } from "./resources";
  * once the drag engine is shared, to paint the drag preview.
  */
 
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-
-const instant = (value: string | Date, timeZone?: string): number => {
-  if (typeof value === "string" && DATE_ONLY.test(value)) {
-    return resolveValidRange({ start: value }, timeZone).start!.getTime();
-  }
-  return ensureDate(value).getTime();
-};
+const instant = (value: string | Date, timeZone?: string): number => ensureDate(value, timeZone).getTime();
 
 /** [start, end) in epoch ms; a missing/invalid end collapses onto start. */
-export const eventSpan = (event: EventProps): { start: number; end: number } => {
-  const start = ensureDate(event.start).getTime();
-  const end = event.end ? ensureDate(event.end).getTime() : start;
+export const eventSpan = (event: EventProps, timeZone?: string): { start: number; end: number } => {
+  const start = instant(event.start, timeZone);
+  const end = event.end ? instant(event.end, timeZone) : start;
   return { start, end: isNaN(end) || end < start ? start : end };
 };
 
@@ -63,13 +55,14 @@ const overlapAllowed = (still: EventProps, moving: EventProps, rule: EventOverla
 export const findOverlapConflicts = (
   moving: EventProps,
   others: EventProps[],
-  rule: EventOverlapRule | undefined
+  rule: EventOverlapRule | undefined,
+  timeZone?: string
 ): EventProps[] => {
-  const span = eventSpan(moving);
+  const span = eventSpan(moving, timeZone);
   if (span.end <= span.start) return [];
   return others.filter((other) => {
     if (other.id === moving.id) return false;
-    const o = eventSpan(other);
+    const o = eventSpan(other, timeZone);
     if (!(o.start < span.end && span.start < o.end)) return false;
     if (!shareResource(moving, other)) return false;
     return !overlapAllowed(other, moving, rule);
@@ -77,7 +70,7 @@ export const findOverlapConflicts = (
 };
 
 const fitsWeeklyIntervals = (event: EventProps, intervals: WeeklyInterval[], timeZone?: string) => {
-  const span = eventSpan(event);
+  const span = eventSpan(event, timeZone);
   const day = timeZone ? new TZDate(span.start, timeZone) : new Date(span.start);
   return getBusinessHoursIntervalsForDate(day, { enabled: true, intervals }).some(
     (interval) => span.start >= interval.start.getTime() && span.end <= interval.end.getTime()
@@ -111,7 +104,7 @@ export const satisfiesConstraint = (
   if (Array.isArray(constraint)) {
     return fitsWeeklyIntervals(event, constraint, timeZone);
   }
-  const span = eventSpan(event);
+  const span = eventSpan(event, timeZone);
   if (constraint.start && span.start < instant(constraint.start, timeZone)) return false;
   if (constraint.end && span.end > instant(constraint.end, timeZone)) return false;
   return true;
@@ -137,11 +130,12 @@ export const validateChange = (
 
   // Always checked: even with overlap allowed globally, a still event with
   // `overlap: false` refuses company.
-  const span = eventSpan(moving);
+  const span = eventSpan(moving, config.timeZone);
   const conflicts = findOverlapConflicts(
     moving,
     ctx.eventsInRange(new Date(span.start), new Date(span.end)),
-    config.eventOverlap
+    config.eventOverlap,
+    config.timeZone
   );
   if (conflicts.length) return reject("overlap", { conflicts });
 

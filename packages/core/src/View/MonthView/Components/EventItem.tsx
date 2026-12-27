@@ -21,7 +21,7 @@ import { BaseEventProps } from '../../../types/types';
 import { getContrastText } from '../../../Utils/colorContrast';
 import { useEventContent } from '../../../context/EventContentContext';
 import { publicEventId, useEventClassNames } from '../../../context/ClassNamesContext';
-import { formatEventTime } from '../../../Utils/displayOptions';
+import { eventAriaLabel, formatEventTime } from '../../../Utils/displayOptions';
 import './EventItem.css';
 
 interface EventItemProps extends Omit<BaseEventProps, 'onEventResize'> {
@@ -127,7 +127,6 @@ const EventItemMemo: React.FC<EventItemProps & { dayWidth: number; isOtherMonth?
     return midnight(tzStart) && midnight(tzEnd) && tzEnd.getTime() > tzStart.getTime();
   }, [event.allDay, event.isAllDay, tzStart, tzEnd]);
   const startTime = useMemo(() => formatEventTime(tzStart, config), [tzStart, config]);
-  const endTime = useMemo(() => formatEventTime(tzEnd, config), [tzEnd, config]);
 
   const showContent = isVisiblePiece;
   const customContent = useEventContent(event, 'month', {
@@ -246,7 +245,7 @@ const EventItemMemo: React.FC<EventItemProps & { dayWidth: number; isOtherMonth?
         aria-hidden={isVisiblePiece ? undefined : true}
         aria-label={
           isVisiblePiece
-            ? `${event.title}, ${isAllDayEvent ? config?.all_day || 'All day' : `${startTime} - ${endTime}`}`
+            ? eventAriaLabel(event, config, isAllDayEvent)
             : undefined
         }
         onKeyDown={(e: React.KeyboardEvent) => {

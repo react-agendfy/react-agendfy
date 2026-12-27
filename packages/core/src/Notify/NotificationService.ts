@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { EmailAdapter, NotificationServiceConfig } from "../types/notification";
 import { Config, EventProps, LocaleStrings } from "../types/types";
+import { ensureDate } from "../Utils/DateTrannforms";
 import { formatMessage } from "../i18n";
 
 export interface ToastProps {
@@ -23,7 +24,7 @@ export class NotificationService {
     addToast: (toast: ToastProps) => void,
     strings?: LocaleStrings | Partial<Config>
   ): Promise<void> {
-    const eventStart = new Date(event.start);
+    const eventStart = ensureDate(event.start);
     const formattedTime = format(eventStart, "HH:mm");
     // Fallbacks preserve the historical (pt) literals for callers that do not
     // route through the locale layer.

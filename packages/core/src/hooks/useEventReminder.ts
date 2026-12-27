@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { addMinutes, isAfter } from "date-fns";
 import { config } from "../Utils/config";
+import { isDateOnly, startOfDateOnly } from "../Utils/DateTrannforms";
 import { TZDate } from "@date-fns/tz";
 import { UseEventReminderProps } from "../types/notification";
 
@@ -23,7 +24,9 @@ export const useEventReminder = ({
       events.forEach((event) => {
         if (!event.alertBefore || alertedEvents.has(event.id)) return;
 
-        const eventStart = new TZDate(event.start.toString(), config.timeZone);
+        const eventStart = isDateOnly(event.start)
+          ? startOfDateOnly(event.start, localeConfig?.timeZone ?? config.timeZone)
+          : new TZDate(event.start.toString(), config.timeZone);
 
         if (isAfter(now, eventStart)) {
           return; // Sai do loop para este evento

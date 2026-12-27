@@ -365,7 +365,7 @@ const WeekView = ({
       for (let day = startOfDay(new TZDate(start, tz)); day.getTime() < lastMs; day = addDays(day, 1)) {
         const segment = clipEventToDay(event, day, tz);
         if (!segment) continue;
-        const segStart = new TZDate(ensureDate(segment.start), tz);
+        const segStart = ensureDate(segment.start, tz);
         const fromGrid = segStart.getHours() * 60 + segStart.getMinutes() - gridStart;
         if (fromGrid < 0) continue; // before slotMin: not on the grid
         const slotMinutes = gridStart + Math.floor(fromGrid / slotDuration) * slotDuration;

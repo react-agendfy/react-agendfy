@@ -61,6 +61,7 @@ jest.mock('./../../Components/Resource/ResourceView.tsx', () => () => (
 ));
 
 jest.mock('./../../Utils/DateTrannforms', () => ({
+  ...jest.requireActual('./../../Utils/DateTrannforms'),
   ensureDate: (date: any) => new Date(date),
   expandRecurringEvents: (events: any) => events,
 }));

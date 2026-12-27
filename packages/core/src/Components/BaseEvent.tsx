@@ -1,5 +1,5 @@
 import React from "react";
-import { format, parseISO, differenceInMinutes, startOfDay, endOfDay } from "date-fns";
+import { format, differenceInMinutes, startOfDay, endOfDay } from "date-fns";
 import { useDraggable } from "@dnd-kit/core";
 import generateTooltipContent from "../Utils/generateTooltipContent";
 import ResourceDisplay from "./Resource/ResourceDisplay";
@@ -8,7 +8,8 @@ import { TZDate } from "@date-fns/tz";
 import { eventColors } from "../Utils/colorContrast";
 import { useEventContent } from "../context/EventContentContext";
 import { cx, publicEventId, useEventClassNames } from "../context/ClassNamesContext";
-import { formatEventTime } from "../Utils/displayOptions";
+import { ensureDate } from "../Utils/DateTrannforms";
+import { eventAriaLabel, formatEventTimeText } from "../Utils/displayOptions";
 import { getSlotHeight } from "../Utils/slotHeight";
 
 const BaseEvent = ({
@@ -52,8 +53,8 @@ const BaseEvent = ({
     if (isMultiDay && dayDate) {
       const dayStart = startOfDay(new TZDate(dayDate, config?.timeZone));
       const dayEnd = endOfDay(new TZDate(dayDate, config?.timeZone));
-      const actualStart = new TZDate(parseISO(event.start.toString()), config?.timeZone);
-      const actualEnd = new TZDate(parseISO(event.end.toString()), config?.timeZone);
+      const actualStart = ensureDate(event.start, config?.timeZone);
+      const actualEnd = ensureDate(event.end, config?.timeZone);
       const effectiveStart = isStart ? actualStart : dayStart;
       const effectiveEnd = isEnd ? actualEnd : dayEnd;
       computedHeight =
@@ -65,8 +66,8 @@ const BaseEvent = ({
     } else {
       computedHeight =
         (differenceInMinutes(
-          new TZDate(parseISO(event.end.toString()), config?.timeZone),
-          new TZDate(parseISO(event.start.toString()), config?.timeZone)
+          ensureDate(event.end, config?.timeZone),
+          ensureDate(event.start, config?.timeZone)
         ) / config?.slotDuration!) * slotHeight;
     }
 
@@ -107,9 +108,6 @@ const BaseEvent = ({
     isEnd: !isMultiDay || isEnd,
   });
 
-  const startLabel = formatEventTime(parseISO(event.start.toString()), config);
-  const endLabel = formatEventTime(parseISO(event.end.toString()), config);
-
   return (
     <div
       ref={setNodeRef}
@@ -126,7 +124,7 @@ const BaseEvent = ({
       title={tooltipContent}
       role={focusable ? "button" : undefined}
       tabIndex={focusable ? 0 : undefined}
-      aria-label={focusable ? `${displayTitle}, ${startLabel} - ${endLabel}` : undefined}
+      aria-label={focusable ? eventAriaLabel(event, config) : undefined}
       onKeyDown={(e: React.KeyboardEvent) => {
         if (!focusable) return;
         if (e.key === "Enter") {
@@ -157,7 +155,7 @@ const BaseEvent = ({
             style={{ color: 'inherit' }}
           >
             {displayTitle}{" "}
-            {startLabel} - {endLabel}
+            {formatEventTimeText(event, config)}
           </div>
           <ResourceDisplay resources={event.resources} maxVisible={2} />
         </>

@@ -1,9 +1,10 @@
 import { ReactNode, useCallback, useContext, useMemo } from "react";
 import { CalendarContext } from "../context/CalendarContext";
-import { useEventContentRenderer, formatEventTimeText } from "../context/EventContentContext";
+import { useEventContentRenderer } from "../context/EventContentContext";
 import { useEventClassNamesResolver } from "../context/ClassNamesContext";
 import type { ChangeVerdict, Config, EventChange, EventProps, Resource, Weekday } from "../types/types";
-import { formatEventTime, formatIn } from "../Utils/displayOptions";
+import { formatEventTime, formatEventTimeText, formatIn } from "../Utils/displayOptions";
+import { withWrittenDates } from "../Utils/resources";
 import { getBusinessHoursIntervalsForDate } from "../Utils/businessHours";
 import { getDayRules } from "../Utils/calendarRange";
 import { TZDate } from "@date-fns/tz";
@@ -179,7 +180,7 @@ export function useCalendarView(): CalendarViewApi {
     renderEventContent: (event, options = {}) => {
       if (!renderer) return null;
       const content = renderer({
-        event,
+        event: withWrittenDates(event),
         view,
         timeText: formatEventTimeText(event, config),
         isStart: options.isStart ?? true,

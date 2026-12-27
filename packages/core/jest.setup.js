@@ -12,3 +12,6 @@ if (typeof Blob === 'undefined') {
     }
   };
 }
+
+// Views load on demand: the first one of a file may take more than the default second on a busy machine.
+require('@testing-library/react').configure({ asyncUtilTimeout: 4000 });

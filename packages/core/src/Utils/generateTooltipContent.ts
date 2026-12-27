@@ -1,5 +1,5 @@
 import { Config, EventProps, LocaleStrings } from '../types/types';
-import { formatEventTime } from './displayOptions';
+import { eventTimeLabel, formatEventTime } from './displayOptions';
 
 /**
  * Generates the tooltip content for a calendar event.
@@ -19,20 +19,18 @@ function generateTooltipContent(
   isEnd: boolean,
   strings?: LocaleStrings | Partial<Config>
 ): string {
-  const eventStart = new Date(event.start);
-  const eventEnd = new Date(event.end);
-
-
-  // Calendar time zone + eventTimeFormat (it used the host zone before).
   const config = strings as Partial<Config> | undefined;
-  const time = (date: Date) => formatEventTime(date, config);
-  const timeDisplay = isMultiDay
-    ? isStart
-      ? `${strings?.tooltip_start || 'Start'}: ${time(eventStart)}`
+  const allDay = strings?.all_day || 'All day';
+  const start = () => `${strings?.tooltip_start || 'Start'}: ${formatEventTime(event.start, config)}`;
+  const end = () => `${strings?.tooltip_end || 'End'}: ${formatEventTime(event.end, config)}`;
+  const timeDisplay = !isMultiDay
+    ? eventTimeLabel(event, config)
+    : isStart
+      ? start()
       : isEnd
-        ? `${strings?.tooltip_end || 'End'}: ${time(eventEnd)}`
-        : strings?.all_day || 'All day'
-    : `${time(eventStart)} - ${time(eventEnd)}`;
+        // The last day has only the end to show: without it, say when it began.
+        ? config?.displayEventEnd === false ? start() : end()
+        : allDay;
 
   const displayTitle = event.title;
 

@@ -154,8 +154,9 @@ export interface Config {
    */
   moreLinkPosition?: "header" | "bottom";
   /**
-   * Include the end time in an event's `timeText` ("09:00 - 09:30"); false
-   * gives the start only ("09:00"). Default true.
+   * Show the end time of events ("09:00 - 09:30"); false
+   * gives the start only ("09:00") in every view, tooltip, accessible name and
+   * `timeText`. The event keeps its length. Default true.
    */
   displayEventEnd?: boolean;
   /** Month view always renders 6 rows. Default false (only the weeks of the month). */

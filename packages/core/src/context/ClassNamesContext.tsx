@@ -1,4 +1,5 @@
 import React, { createContext, ReactNode, useContext, useMemo } from "react";
+import { withWrittenDates } from "../Utils/resources";
 import type {
   ClassNamesInput,
   DayCellClassNamesArg,
@@ -71,7 +72,7 @@ export const publicEventId = (event: EventProps): string =>
 export const useEventClassNamesResolver = () => {
   const { eventClassNames } = useContext(ClassNamesContext);
   return useMemo(
-    () => (event: EventProps, view: EventContentView) => safeCall(eventClassNames, { event, view }),
+    () => (event: EventProps, view: EventContentView) => safeCall(eventClassNames, { event: withWrittenDates(event), view }),
     [eventClassNames]
   );
 };
