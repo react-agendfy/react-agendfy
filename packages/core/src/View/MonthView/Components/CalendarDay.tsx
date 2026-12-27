@@ -204,7 +204,7 @@ const CalendarDayMemo: React.FC<CalendarDayProps> = ({
           toggleMore(e.currentTarget);
         }
       }}
-      aria-label={formatMessage(config?.hidden_events, { count: hidden }, "+{count} eventos ocultos")}
+      aria-label={formatMessage(config?.hidden_events, { count: hidden }, "+{count}")}
     >
       {formatMessage(config?.more_events, { count: hidden }, "+{count}")}
     </span>
@@ -292,13 +292,14 @@ const CalendarDayMemo: React.FC<CalendarDayProps> = ({
       onFocus={navProps?.onFocus}
       role="gridcell"
       tabIndex={navProps ? navProps.tabIndex : 0}
-      aria-label={format(day, "d MMMM yyyy", { locale: getLocale(config?.lang) })}
       aria-selected={isSelected ? true : undefined}
       aria-current={isToday ? "date" : undefined}
       aria-disabled={isDisabled || undefined}
     >
+      {/* The cell's name is its content: the whole date, then its events. */}
+      <span className="visually-hidden">{format(day, "d MMMM yyyy", { locale: getLocale(config?.lang) })}</span>
       <div className="react-agendfy-calendar-day-header">
-        <span className={`react-agendfy-day-number ${isToday ? "react-agendfy-day-number-today" : ""} ${isOtherMonth ? "react-agendfy-day-number-other-month" : ""}`}>
+        <span aria-hidden="true" className={`react-agendfy-day-number ${isToday ? "react-agendfy-day-number-today" : ""} ${isOtherMonth ? "react-agendfy-day-number-other-month" : ""}`}>
           {format(day, "d")}
         </span>
         {weekNumber !== undefined && (

@@ -12,6 +12,7 @@ import {
   type ViewDragOptions,
 } from "../context/InteractionContext";
 import { useDropVerdict } from "../hooks/useDropVerdict";
+import { useDragOptions } from "../hooks/useDragOptions";
 import type { DropZoneTarget } from "../hooks/useViewDrag";
 import { eventFromExternal, eventFromExternalOnDay, externalDragData } from "../Utils/externalDrag";
 import { pointerOrTopLeft } from "../Utils/collision";
@@ -30,8 +31,6 @@ import DragPreview from "./DragPreview";
 const CUSTOM_DRAG: ViewDragOptions = {
   collisionDetection: pointerOrTopLeft,
   activationConstraint: { distance: 5 },
-  instructions:
-    "To pick up a draggable event, press space or enter. Use the arrow keys to move it, then press space or enter again to drop, or press escape to cancel.",
 };
 
 const HOUR = 3_600_000;
@@ -132,7 +131,8 @@ export const CustomViewDnd = ({
   const [active, setActive] = useState<EventProps | null>(null);
   const lastDragRef = useRef<DragSnapshot | null>(null);
   const keyboardZoneRef = useRef<KeyboardZone | null>(null);
-  const { verdict, check, clear } = useDropVerdict();
+  const { verdict, check, clear, outcome } = useDropVerdict();
+  const dragOptions = useDragOptions(CUSTOM_DRAG, outcome, config, resources);
   const tz = config.timeZone;
 
   const resolveDrop = (snapshot: DragSnapshot): DropResolution | null => {
@@ -254,7 +254,7 @@ export const CustomViewDnd = ({
         onDragCancel: handleDragCancel,
         keyboardTarget,
       }}
-      options={CUSTOM_DRAG}
+      options={dragOptions}
     >
       {children}
       <DragOverlay dropAnimation={null} zIndex={1000}>

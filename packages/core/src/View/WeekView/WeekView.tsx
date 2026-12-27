@@ -33,6 +33,7 @@ import { getSlotHeight, slotHeightStyle } from "../../Utils/slotHeight";
 import { ViewDndScope, type DragSnapshot, type DropResolution, type ViewDragOptions } from "../../context/InteractionContext";
 import { eventFromExternal, externalDragData } from "../../Utils/externalDrag";
 import { useDropVerdict } from "../../hooks/useDropVerdict";
+import { useDragOptions } from "../../hooks/useDragOptions";
 
 
 /** Set on the drags that start in the all-day row (see AllDayEvent). */
@@ -43,8 +44,6 @@ const NO_EVENTS: EventProps[] = [];
 
 const WEEK_DRAG: ViewDragOptions = {
   collisionDetection: pointerOrRect,
-  instructions:
-    "To pick up a draggable event, press space or enter. Use the arrow keys to move it to a new time slot, then press space or enter again to drop, or press escape to cancel.",
 };
 
 const WeekView = ({
@@ -151,7 +150,8 @@ const WeekView = ({
   // Latest drag event, to revalidate after a key press (dnd-kit may scroll
   // instead of moving, which fires no onDragMove).
   const lastDragRef = useRef<DragSnapshot | null>(null);
-  const { verdict: dropVerdict, check: checkDrop, clear: clearDrop } = useDropVerdict();
+  const { verdict: dropVerdict, check: checkDrop, clear: clearDrop, outcome } = useDropVerdict();
+  const dragOptions = useDragOptions(WEEK_DRAG, outcome, config);
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     lastDragRef.current = event;
@@ -411,7 +411,7 @@ const WeekView = ({
         keyboardStep: () => keyboardStepRef.current,
         onKeyboardStep: handleKeyboardStep,
       }}
-      options={WEEK_DRAG}
+      options={dragOptions}
     >
       <div
         ref={containerRef}
@@ -433,8 +433,8 @@ const WeekView = ({
                 key={dayIndex}
                 className="react-agendfy-weekview-all-day-column"
                 role="gridcell"
-                aria-label={format(dayDate, "EEEE, d MMMM yyyy", { locale })}
               >
+                <span className="visually-hidden">{format(dayDate, "EEEE, d MMMM yyyy", { locale })}</span>
                 {dayAllDayEvents.map((event) => (
                   <AllDayEvent
                     key={event.id}

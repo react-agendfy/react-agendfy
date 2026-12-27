@@ -669,7 +669,9 @@ Templates use `{placeholder}` tokens.
 | `untitled_event` | Event |
 | `tooltip_start` / `tooltip_end` | Start / End |
 | `invalid_slot_duration` | Invalid slot duration ({duration}). … |
-| `hidden_events` | +{count} hidden events |
+| `more_events` / `hidden_events` | +{count} more / +{count} more events (the link in the month and its label, which must contain the text of the link) |
+| `drag_instructions` | Press Space to pick up the event, … (screen readers) |
+| `drag_picked_up` / `drag_moved` / `drag_refused` / `drag_outside` / `drag_dropped` / `drag_stayed` | Read out while dragging: {title}, and {date} in `drag_moved`, `drag_refused` and `drag_dropped` |
 | `notification_title` | Upcoming event |
 | `alert_title` | Event Alert |
 | `event_starts_at` | {title} starts at {time} |
@@ -700,6 +702,9 @@ Text direction resolves automatically from the language (`ar`, `he`, `fa`,
   Enter opens an event; Space picks it up, the arrow keys move it by one
   slot (↑↓) or one day (←→, and every arrow in the month view), Space
   drops it and Escape cancels.
+- While dragging, screen readers hear the event, the day and time it would land
+  on, and whether the rules refuse it, in the calendar's language
+  (`drag_*` messages).
 - Header navigation buttons have localized accessible labels (`back`, `next`,
   `go_to_today`).
 - Focus-visible styling uses `--agendfy-focus-ring`; `prefers-reduced-motion`

@@ -56,6 +56,15 @@ export interface LocaleStrings {
   week_number_label?: string;
   /** Month-view "+N more" link. Template vars: {count}. */
   more_events?: string;
+  /** Read out by screen readers on an event that can be dragged. */
+  drag_instructions?: string;
+  /** Read out while dragging: {title}, {date}. */
+  drag_picked_up?: string;
+  drag_moved?: string;
+  drag_refused?: string;
+  drag_outside?: string;
+  drag_dropped?: string;
+  drag_stayed?: string;
   /** Close button label (day popover). */
   close?: string;
   /** Browser notification title for an upcoming event. */
@@ -278,6 +287,15 @@ export interface Config {
   week_number_label?: string;
   /** Month-view "+N more" link. Template vars: {count}. */
   more_events?: string;
+  /** Read out by screen readers on an event that can be dragged. */
+  drag_instructions?: string;
+  /** Read out while dragging: {title}, {date}. */
+  drag_picked_up?: string;
+  drag_moved?: string;
+  drag_refused?: string;
+  drag_outside?: string;
+  drag_dropped?: string;
+  drag_stayed?: string;
   /** Close button label (day popover). */
   close?: string;
   /** Browser notification title for an upcoming event. */

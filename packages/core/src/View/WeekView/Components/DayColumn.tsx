@@ -153,10 +153,12 @@ export const DayColumn = memo(
         <div
           className="react-agendfy-daycolumn-slot-container"
           role="gridcell"
-          aria-label={format(dayDate, "EEEE, d MMMM yyyy", { locale: getLocale(config?.lang) })}
           aria-current={isToday ? "date" : undefined}
           style={{ minHeight: timeSlots.length * slotHeight }}
         >
+          <span className="visually-hidden">
+            {format(dayDate, "d MMMM yyyy", { locale: getLocale(config?.lang) })}
+          </span>
           {/* Time outside business hours is shaded (a day without any — a
               weekend — entirely). */}
           {config?.businessHours?.enabled &&

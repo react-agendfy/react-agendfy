@@ -29,11 +29,10 @@ import { cx, useDayCellClassNames } from "../../context/ClassNamesContext";
 import { ViewDndScope, type DragSnapshot, type DropResolution, type ViewDragOptions } from "../../context/InteractionContext";
 import { eventFromExternal, externalByPointer, externalDragData } from "../../Utils/externalDrag";
 import { useDropVerdict } from "../../hooks/useDropVerdict";
+import { useDragOptions } from "../../hooks/useDragOptions";
 
 const DAY_DRAG: ViewDragOptions = {
   collisionDetection: externalByPointer(rectIntersection),
-  instructions:
-    "To pick up a draggable event, press space or enter. Use the arrow keys to move it to a new time slot, then press space or enter again to drop, or press escape to cancel.",
 };
 
 const DayView: React.FC<DayViewProps> = ({
@@ -58,7 +57,8 @@ const DayView: React.FC<DayViewProps> = ({
   const keyboardStepRef = useRef<{ x: number; y: number } | null>(null);
   // Latest drag event, to revalidate after a key press.
   const lastDragRef = useRef<DragSnapshot | null>(null);
-  const { verdict: dropVerdict, check: checkDrop, clear: clearDrop } = useDropVerdict();
+  const { verdict: dropVerdict, check: checkDrop, clear: clearDrop, outcome } = useDropVerdict();
+  const dragOptions = useDragOptions(DAY_DRAG, outcome, config);
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
       lastDragRef.current = event;
@@ -271,7 +271,7 @@ const DayView: React.FC<DayViewProps> = ({
         keyboardStep: () => keyboardStepRef.current,
         onKeyboardStep: handleKeyboardStep,
       }}
-      options={DAY_DRAG}
+      options={dragOptions}
     >
       <div
         ref={containerRef}

@@ -32,6 +32,12 @@ describe("i18n message catalog", () => {
     });
   });
 
+  test("the label of the +N link contains its text", () => {
+    [en, pt, ptBR, es, fr, ar].forEach((catalog) => {
+      expect(catalog.hidden_events).toContain(catalog.more_events);
+    });
+  });
+
   describe("getTextDirection", () => {
     test("returns rtl for RTL languages (any region)", () => {
       expect(getTextDirection("ar")).toBe("rtl");

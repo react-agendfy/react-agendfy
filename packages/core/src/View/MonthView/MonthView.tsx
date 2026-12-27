@@ -4,6 +4,7 @@ import { DragEndEvent, DragMoveEvent, DragOverEvent, DragOverlay, DragStartEvent
 import { ViewDndScope, type DragSnapshot, type DropResolution, type ViewDragOptions } from '../../context/InteractionContext';
 import { eventFromExternal, eventFromExternalOnDay, externalByPointer, externalDragData } from '../../Utils/externalDrag';
 import { useDropVerdict } from '../../hooks/useDropVerdict';
+import { useDragOptions } from "../../hooks/useDragOptions";
 import { DragPreviewFrame } from '../../Components/DragPreview';
 import { addDays, endOfWeek, format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, isSameDay } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
@@ -22,8 +23,6 @@ import { useGridNavigation } from '../../hooks/useGridNavigation';
 const MONTH_DRAG: ViewDragOptions = {
   collisionDetection: externalByPointer(rectIntersection),
   activationConstraint: { distance: 5 },
-  instructions:
-    'To pick up a draggable event, press space or enter. Use the arrow keys to move it to a new day, then press space or enter again to drop, or press escape to cancel.',
 };
 
 const MonthView: React.FC<MonthViewProps> = ({
@@ -77,7 +76,8 @@ const monthStart = useMemo(() => startOfMonth(new TZDate(currentDate, config?.ti
   // One day cell per arrow key (measured at drag start).
   const containerRef = useRef<HTMLDivElement | null>(null);
   const keyboardStepRef = useRef<{ x: number; y: number } | null>(null);
-  const { verdict: dropVerdict, check: checkDrop, clear: clearDrop } = useDropVerdict();
+  const { verdict: dropVerdict, check: checkDrop, clear: clearDrop, outcome } = useDropVerdict();
+  const dragOptions = useDragOptions(MONTH_DRAG, outcome, config);
 
   const handleDragStart = (e: DragStartEvent) => {
     const cell = containerRef.current?.querySelector('.react-agendfy-calendar-day')?.getBoundingClientRect();
@@ -210,7 +210,7 @@ const monthStart = useMemo(() => startOfMonth(new TZDate(currentDate, config?.ti
         onDragCancel: handleDragCancel,
         keyboardStep: () => keyboardStepRef.current,
       }}
-      options={MONTH_DRAG}
+      options={dragOptions}
     >
       {showResourceView && resources.length > 0 && (
         <ResourceView resources={resources} events={expandedEvents} currentDate={currentDate} />

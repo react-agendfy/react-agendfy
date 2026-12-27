@@ -272,7 +272,7 @@ const EventItemMemo: React.FC<EventItemProps & { dayWidth: number; isOtherMonth?
         {showContent && !customContent && (
           <>
             <div className="react-agendfy-event-item-content">
-              <span>{event.title}</span>
+              <span>{event.title}</span>{" "}
               {!isAllDayEvent && <span>{startTime}</span>}
             </div>
             {event.resources?.length > 0 && (

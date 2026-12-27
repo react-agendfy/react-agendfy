@@ -12,6 +12,7 @@ import React, {
 } from "react";
 import {
   Active,
+  Announcements,
   CollisionDetection,
   DndContext,
   DragCancelEvent,
@@ -96,6 +97,8 @@ export interface ViewDragOptions {
   activationConstraint?: PointerActivationConstraint;
   /** Screen-reader instructions for picking up an event in this view. */
   instructions?: string;
+  /** What screen readers hear while dragging (useDragOptions). */
+  announcements?: Announcements;
 }
 
 interface InteractionContextValue {
@@ -105,8 +108,10 @@ interface InteractionContextValue {
 
 const InteractionContext = createContext<InteractionContextValue | null>(null);
 
-const accessibilityFor = (instructions?: string) =>
-  instructions ? { screenReaderInstructions: { draggable: instructions } } : undefined;
+const accessibilityFor = ({ instructions, announcements }: ViewDragOptions) =>
+  instructions
+    ? { screenReaderInstructions: { draggable: instructions }, ...(announcements && { announcements }) }
+    : undefined;
 
 /** The DndContext of a scope, wired to the latest handlers through a ref. */
 const DndScope = ({
@@ -157,7 +162,7 @@ const DndScope = ({
     <DndContext
       sensors={sensors}
       collisionDetection={options.collisionDetection}
-      accessibility={accessibilityFor(options.instructions)}
+      accessibility={accessibilityFor(options)}
       onDragStart={(e) => handlers.current?.onDragStart?.(e)}
       onDragMove={(e) => handlers.current?.onDragMove?.(e)}
       onDragOver={(e) => handlers.current?.onDragOver?.(e)}

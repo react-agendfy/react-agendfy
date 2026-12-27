@@ -173,23 +173,105 @@ describe("grid, names and roles", () => {
 
   it("labels are in the calendar's language", async () => {
     render(<Calendar events={[]} currentDate={at} config={config("month", "UTC", "pt")} />);
-    expect(await screen.findByLabelText("16 dezembro 2026")).toBeInTheDocument();
+    expect(await screen.findByRole("gridcell", { name: "16 dezembro 2026" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Anterior: Mês" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Seguinte: Mês" })).toBeInTheDocument();
     expect(screen.getByText("Vista atual: Mês. Período: 16/12/2026")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Semana" }));
-    expect((await screen.findAllByLabelText("quarta-feira, 16 dezembro 2026")).length).toBeGreaterThan(0);
+    expect(await screen.findAllByRole("gridcell", { name: /16 dezembro 2026/ })).toHaveLength(2);
   });
 
   it("a language outside the bundle loads its names", async () => {
     render(<Calendar events={[]} currentDate={at} config={config("month", "UTC", "de")} />);
     expect(await screen.findByText("Dezember 2026")).toBeInTheDocument();
-    expect(await screen.findByLabelText("16 Dezember 2026")).toBeInTheDocument();
+    expect(await screen.findByRole("gridcell", { name: "16 Dezember 2026" })).toBeInTheDocument();
   });
 
   it("an event without a colour has the default one in the week view", async () => {
     render(<Calendar events={late} currentDate={at} config={config("week", "UTC")} />);
     const block = (await screen.findByText(/Late/)).closest<HTMLElement>("[data-event-id]")!;
     expect(block.getAttribute("style")).toContain("--agendfy-color-event-default");
+  });
+});
+
+describe("what a screen reader hears while dragging", () => {
+  const start = "2026-12-16T09:00:00.000Z";
+  const event = { id: "a", title: "Consulta", start, end: "2026-12-16T10:00:00.000Z" };
+  beforeEach(() => {
+    jest.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      width: 100, height: 40, top: 0, left: 0, right: 100, bottom: 40, x: 0, y: 0, toJSON() {},
+    } as DOMRect);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const mount = async (events: object[], props: object = {}) => {
+    render(
+      <Calendar
+        events={events as never}
+        currentDate={new Date(start)}
+        onEventUpdate={jest.fn()}
+        config={config("week", "UTC", "pt")}
+        {...props}
+      />
+    );
+    return (await screen.findAllByRole("button", { name: /^Consulta,/ }))[0];
+  };
+  const press = (chip: HTMLElement, code: string) =>
+    act(async () => {
+      fireEvent.keyDown(document.activeElement ?? chip, { code, key: code === "Space" ? " " : code });
+      await new Promise((done) => setTimeout(done, 20));
+    });
+  const heard = () => document.querySelector('[id^="DndLiveRegion"]')!.textContent;
+
+  it("the instructions are in the calendar's language", async () => {
+    const chip = await mount([event]);
+    const help = document.getElementById(chip.getAttribute("aria-describedby")!);
+    expect(help).toHaveTextContent(/^Prima Espaço para pegar no evento/);
+  });
+
+  it("the event and the day of each step, and what came of it", async () => {
+    const chip = await mount([{ ...event, allDay: true, start: "2026-12-16T00:00:00.000Z", end: "2026-12-17T00:00:00.000Z" }]);
+    chip.focus();
+    await press(chip, "Space");
+    expect(heard()).toBe("Pegou em Consulta.");
+    await press(chip, "ArrowLeft");
+    expect(heard()).toBe("Consulta: terça-feira, 15 dezembro.");
+    await press(chip, "Space");
+    expect(heard()).toBe("Largou Consulta em terça-feira, 15 dezembro.");
+  });
+
+  it("a drag that is cancelled, or ends where it began, changed nothing", async () => {
+    const chip = await mount([{ ...event, allDay: true, start: "2026-12-16T00:00:00.000Z", end: "2026-12-17T00:00:00.000Z" }]);
+    chip.focus();
+    for (const keys of [["Space", "ArrowLeft", "Escape"], ["Space", "ArrowDown", "Space"], ["Space", "Space"]]) {
+      for (const key of keys) await press(chip, key);
+      expect(heard()).toBe("Consulta ficou onde estava.");
+    }
+  });
+
+  it("a place the rules refuse", async () => {
+    const allDay = { ...event, allDay: true, start: "2026-12-16T00:00:00.000Z", end: "2026-12-17T00:00:00.000Z" };
+    const chip = await mount([allDay], {
+      config: { ...(config("week", "UTC", "pt") as object), eventAllow: () => false },
+    });
+    chip.focus();
+    await press(chip, "Space");
+    await press(chip, "ArrowLeft");
+    expect(heard()).toBe("Consulta: terça-feira, 15 dezembro. Não é permitido aqui.");
+    await press(chip, "Space");
+    expect(heard()).toBe("Consulta ficou onde estava.");
+  });
+});
+
+describe("labels contain the text people see", () => {
+  it("in the month: days, events and the +N link", async () => {
+    const events = Array.from({ length: 5 }, (_, i) => ({
+      id: String(i), title: `Outra ${i}`, start: "2026-12-16T12:00:00.000Z", end: "2026-12-16T13:00:00.000Z",
+    }));
+    render(<Calendar events={events} currentDate={new Date("2026-12-16T12:00:00Z")} config={config("month", "UTC", "pt")} />);
+    const more = await screen.findByText("+2 mais");
+    expect(more).toHaveAccessibleName("+2 mais eventos");
+    expect(screen.getByRole("button", { name: "Outra 0, 12:00 - 13:00" })).toHaveTextContent("Outra 0 12:00");
+    expect(screen.getByRole("gridcell", { name: /^16 dezembro 2026 .*Outra 0/ })).not.toHaveAttribute("aria-label");
   });
 });
